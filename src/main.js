@@ -5,10 +5,13 @@ import { Engine } from './engine.js';
 import { Sound } from './audio.js';
 import { Game, LEVELS, drawTarget } from './game.js';
 import { findBirthStar, birthSequence, drawCard } from './birth.js';
+import { Companion } from './companion.js';
+import { Narrator } from './narrator.js';
+import { storyFor, TOUR, FAMOUS } from './stories.js';
 
 const $ = id => document.getElementById(id);
 const sound = new Sound();
-let e, game, D;
+let e, game, D, companion, narrator;
 let mode = 'loading';
 
 // ---------- écrans ----------
@@ -16,6 +19,12 @@ const SCREENS = ['loading', 'home', 'story', 'card', 'levels', 'hud', 'win', 'ex
 function show(...ids) { for (const s of SCREENS) $(s).classList.toggle('on', ids.includes(s)); }
 function setMode(m) {
   mode = m; document.body.dataset.mode = m;
+  const guide = m === 'story' || m === 'explore' || m === 'card';
+  if (companion) {
+    $('guide').classList.toggle('on', guide); companion.show(guide);
+    if (m !== 'explore') stopTour(false);
+    narrator.stop();
+  }
   $('touch').classList.toggle('on', matchMedia('(pointer:coarse)').matches && (m === 'game' || m === 'explore'));
 }
 addEventListener('pointerdown', () => sound.start(), { once: false, capture: true });
@@ -30,6 +39,19 @@ function boot() {
   game = new Game(e, sound, gameUI);
   e.onFrame.push(frame);
   e.onTap = tap;
+  companion = new Companion($('lumiCv'));
+  e.onFrame.push(dt => companion.update(dt));
+  narrator = new Narrator(sound, companion, $('caption'));
+  $('gVoice').classList.toggle('off', !narrator.voiceOn);
+  $('gVoice').onclick = () => { narrator.setVoice(!narrator.voiceOn); $('gVoice').classList.toggle('off', !narrator.voiceOn); };
+  $('gSkip').onclick = () => narrator.skip();
+  $('lumiCv').onclick = () => {
+    sound.start(); companion.poke();
+    if (!narrator.lumi.talking) {
+      const l = ['Hé, ça chatouille !', 'Toc toc ! Oui, c’est moi, Lumi.', 'Touche une étoile, je te raconte son histoire.', 'J’ai vu passer beaucoup de lumière, tu sais.'];
+      narrator.say(l[Math.random() * l.length | 0]);
+    }
+  };
   buildLabels();
   buildLevels();
   $('mute').classList.toggle('off', sound.muted);
@@ -45,6 +67,13 @@ function buildLabels() {
   L.sun = mk('sun', 'Soleil');
   L.star = mk('star', '');
   L.sel = mk('star sel', '');
+  L.planets = [['Proxima Centauri', 'Proxima b'], ['TRAPPIST-1', 'TRAPPIST-1 · 7 planètes'], ['Helvetios', '51 Pegasi b'], ['Ran', 'Epsilon Eridani b']]
+    .map(([star, label]) => {
+      const i = findIdx(star); if (i < 0) return null;
+      const el = mk('planet', label);
+      el.onclick = () => { if (mode !== 'explore') return; if (tourOn) stopTour(true); sound.start(); showInfo(i); narrator.say(storyFor(D, i).lines); };
+      return { i, el, p: new THREE.Vector3().fromArray(D.P, i * 3) };
+    }).filter(Boolean);
   L.cons = Object.keys(D.cons).map(ab => ({ ab, c: e.centroid(ab), el: mk('', CON_FR[ab] || ab) }));
 }
 const pr = {};
@@ -67,6 +96,10 @@ function frame(dt) {
   if (birthStar >= 0) { L.star.textContent = starName(D, birthStar).name; place(L.star, tmp.fromArray(D.P, birthStar * 3)); }
   else L.star.style.display = 'none';
   if (mode === 'explore' && selStar >= 0) place(L.sel, tmp.fromArray(D.P, selStar * 3)); else L.sel.style.display = 'none';
+  for (const pl of L.planets) {
+    if (mode !== 'explore' || pl.i === selStar) { pl.el.style.display = 'none'; continue; }
+    if (place(pl.el, pl.p)) pl.el.style.opacity = Math.max(0.35, 1 - pl.p.distanceTo(e.camera.position) / 300);
+  }
   const showCons = mode === 'explore' && e.allLines.visible;
   for (const c of L.cons) {
     if (!showCons) { c.el.style.display = 'none'; continue; }
@@ -115,11 +148,8 @@ document.querySelectorAll('[data-go=home]').forEach(b => b.onclick = goHome);
 // ---------- étoile de naissance ----------
 let shot = null, cardCanvas = null, cardInfo = null;
 const storyUI = {
-  story(html) {
-    const t = $('storyText');
-    t.style.opacity = 0;
-    setTimeout(() => { t.innerHTML = html; t.style.opacity = html ? 1 : 0; }, html ? 250 : 0);
-  },
+  story(html) { if (html) narrator.say(html.replace(/<[^>]+>/g, '')); },
+  say(lines) { return narrator.say(lines); },
   birthTarget(i) { birthStar = i; },
   grabShot() {
     const src = e.snapshot();
@@ -135,9 +165,11 @@ const storyUI = {
       ? `Sa lumière a voyagé ${fmt(info.dist)} ans pour arriver jusqu’à toi. Elle est partie quand tu es né.`
       : `Sa lumière a voyagé ${fmt(info.dist)} ans. C’est l’étoile visible à l’œil nu la plus proche de ton âge.`;
     setMode('card'); show('card');
+    narrator.say('Garde bien ta carte. Et si tu la partages, tes amis pourront trouver leur étoile aussi !');
   },
 };
 $('skip').onclick = async () => {
+  narrator.stop();
   e.cancelAnims();
   if (birthStar >= 0 || mode === 'story') {
     // saute à la fin du récit
@@ -154,7 +186,7 @@ $('skip').onclick = async () => {
       const age = (Date.now() - birth.getTime()) / (365.25 * 864e5);
       birthStar = -1;
       storyUI.story('');
-      storyUI.showCard({ i, name, con: CON_FR[D.CL[D.K[i]]] || '', dist, age, year: Math.round(NOW_YEAR - dist), exact: Math.abs(dist - age) < 1.2 });
+      storyUI.showCard({ i, name, con: CON_FR[D.CL[D.K[i]]] || '', dist, age, year: Math.round(NOW_YEAR - dist), exact: Math.abs(Math.round(NOW_YEAR - dist) - birth.getFullYear()) <= 1 });
     } else goHome();
   }
 };
@@ -264,9 +296,18 @@ function goExplore() {
   e.speedFn = () => Math.max(0.6, e.camera.position.length() * 0.18);
   e.controls = true;
   if (from !== 'explore') { e.camera.position.set(0, 0, 0); e.vel.set(0, 0, 0); e.lookAt(e.centroid('Ori')); }
+  if (!introDone) {
+    introDone = true;
+    setTimeout(() => mode === 'explore' && !tourOn && narrator.say([
+      'Salut, moi c’est Lumi. Ça fait très, très longtemps que je voyage avec la lumière des étoiles.',
+      'Touche une étoile et je te raconte son histoire. Ou alors, lance la visite : je t’emmène voir mes préférées.',
+    ]), 600);
+  }
 }
+let introDone = false;
 $('exLines').onclick = () => { e.allLines.visible = !e.allLines.visible; $('exLines').classList.toggle('on', e.allLines.visible); };
 $('exHome').onclick = async () => {
+  stopTour(false);
   selStar = -1; $('info').classList.remove('show');
   e.controls = false;
   await e.turnTo(ORIGIN, 1.2);
@@ -278,6 +319,12 @@ function tap(x, y) {
   if (mode !== 'explore') return;
   const i = e.pick(x, y);
   if (i < 0) { selStar = -1; $('info').classList.remove('show'); return; }
+  if (tourOn) stopTour(true);
+  sound.start();
+  showInfo(i);
+  narrator.say(storyFor(D, i).lines);
+}
+function showInfo(i) {
   selStar = i;
   const p = new THREE.Vector3().fromArray(D.P, i * 3), d = p.length();
   const { name, alt } = starName(D, i);
@@ -292,6 +339,51 @@ function tap(x, y) {
   $('inDist').textContent = `${fmt(d)} années-lumière du Soleil · ${fmt(p.distanceTo(e.camera.position))} de toi · magnitude ${m.toFixed(1)}`;
   $('info').classList.add('show');
 }
+// ---------- visite guidée ----------
+let tourOn = false, tourTk = 0;
+const findIdx = name => { for (const k in D.N) if (D.N[k][0] === name) return +k; return -1; };
+function stopTour(back) {
+  if (!tourOn) return;
+  tourOn = false; tourTk++;
+  e.cancelAnims(); narrator.stop();
+  $('exTour').textContent = 'Visite avec Lumi';
+  if (mode === 'explore') e.controls = true;
+}
+async function runTour() {
+  sound.start();
+  tourOn = true; const tk = ++tourTk;
+  $('exTour').textContent = 'Arrêter la visite';
+  $('info').classList.remove('show');
+  e.controls = false;
+  const alive = () => tk === tourTk && mode === 'explore';
+  let first = true;
+  for (const name of TOUR) {
+    const i = findIdx(name); if (i < 0) continue;
+    const p = new THREE.Vector3().fromArray(D.P, i * 3);
+    const st = storyFor(D, i);
+    const d = p.distanceTo(e.camera.position);
+    const near = D.AM[i] > 10 ? 0.03 : Math.max(0.08, Math.min(2, p.length() * 0.01));
+    const dest = p.clone().add(e.camera.position.clone().sub(p).normalize().multiplyScalar(near));
+    const say = narrator.say(first ? `On commence par ${st.name}. Accroche-toi !` : `Prochaine étape : ${st.name}.`);
+    first = false;
+    selStar = i;
+    await e.turnTo(p, 1.4); if (!alive()) return;
+    await e.flyTo(dest, d > 100 ? 6 : 4.5, p); if (!alive()) return;
+    await say; if (!alive()) return;
+    showInfo(i);
+    if (!await narrator.say(st.lines) || !alive()) return;
+    await new Promise(r => setTimeout(r, 500)); if (!alive()) return;
+  }
+  $('info').classList.remove('show'); selStar = -1;
+  const out = narrator.say('Et voilà ! On rentre à la maison.');
+  await e.turnTo(ORIGIN, 1.4); if (!alive()) return;
+  await e.flyTo(new THREE.Vector3(), 6); if (!alive()) return;
+  await e.turnTo(e.centroid('Ori'), 1.5); await out; if (!alive()) return;
+  await narrator.say('Maintenant, à toi de voler. Touche n’importe quelle étoile, et je te raconte.');
+  stopTour(false);
+}
+$('exTour').onclick = () => (tourOn ? stopTour(true) : runTour());
+
 $('infoX').onclick = () => { selStar = -1; $('info').classList.remove('show'); };
 $('inGo').onclick = async () => {
   if (selStar < 0) return;

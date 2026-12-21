@@ -64,7 +64,7 @@ input[type=date] { font: inherit; font-size: 16px; color: var(--ink); background
 #storyText { max-width: 640px; text-align: center; font-size: clamp(18px, 2.4vw, 24px); line-height: 1.45; margin: 0 0 22px;
   text-shadow: 0 2px 20px #000, 0 0 4px #000; transition: opacity .5s; pointer-events: none; }
 #storyText b { color: var(--gold); font-family: var(--display); font-weight: 600; }
-#skip { position: absolute; right: 20px; bottom: max(20px, env(safe-area-inset-bottom)); pointer-events: auto; }
+#skip { position: absolute; right: 16px; top: max(16px, env(safe-area-inset-top)); pointer-events: auto; }
 
 /* Carte */
 #card { display: grid; place-items: center; padding: 20px; background: rgba(2, 3, 8, .55); backdrop-filter: blur(4px); overflow: auto; }
@@ -126,7 +126,24 @@ input[type=date] { font: inherit; font-size: 16px; color: var(--ink); background
 #info .small-t { font-size: 13px; }
 #info b { color: var(--gold); font-weight: 500; }
 #info .x { position: absolute; top: 6px; right: 6px; border: none; background: none; min-height: 36px; padding: 4px 12px; font-size: 20px; color: var(--dim); }
-.ex-bottom { position: absolute; left: 14px; bottom: max(14px, env(safe-area-inset-bottom)); }
+.ex-bottom { position: absolute; left: 50%; transform: translateX(-50%); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.lbl.planet { pointer-events: auto; cursor: pointer; color: #9fe8c9; text-transform: none; letter-spacing: .02em; font-size: 12px; transform: translate(10px, -50%); padding: 4px 0; }
+.lbl.planet::before { content: ""; position: absolute; left: -16px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border: 1.5px solid #9fe8c9; border-radius: 50%; }
+.lbl.planet:hover { color: #fff; }
+
+/* Lumi, le guide */
+#guide { position: fixed; left: 8px; bottom: max(64px, calc(env(safe-area-inset-bottom) + 56px)); display: flex; align-items: flex-end; gap: 4px; pointer-events: none; opacity: 0; visibility: hidden; transform: translateY(20px); transition: opacity .6s, transform .6s, visibility .6s; z-index: 4; }
+#guide.on { opacity: 1; visibility: visible; transform: none; }
+#lumiCv { width: 190px; height: 230px; pointer-events: auto; cursor: pointer; }
+.g-side { display: flex; flex-direction: column; gap: 8px; margin-bottom: 40px; }
+#caption { margin: 0; max-width: min(440px, calc(100vw - 230px)); background: rgba(255, 253, 246, .96); color: #1b1838; font-size: 16px; line-height: 1.45; font-weight: 500;
+  padding: 12px 16px; border-radius: 18px 18px 18px 4px; box-shadow: 0 10px 30px rgba(0,0,0,.4); opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; }
+#caption.on { opacity: 1; transform: none; }
+.g-btns { display: flex; gap: 6px; pointer-events: auto; }
+.g-btns button { min-height: 34px; padding: 5px 12px; font-size: 13px; }
+#gVoice.off { color: var(--dim); text-decoration: line-through; }
+body[data-mode=story] #storyText { display: none; }
+body[data-mode=explore] #mute, body[data-mode=story] #mute, body[data-mode=card] #mute { left: auto; right: 14px; }
 
 /* Étiquettes */
 #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
@@ -146,6 +163,15 @@ input[type=date] { font: inherit; font-size: 16px; color: var(--ink); background
 body[data-mode=explore] #mute { left: auto; right: 14px; }
 body[data-mode=game] #mute { bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 54px); }
 @media (max-width: 640px) {
+  #guide { left: 0; right: 0; bottom: max(60px, calc(env(safe-area-inset-bottom) + 52px)); flex-direction: row; }
+  #lumiCv { width: 110px; height: 140px; flex: none; }
+  .g-side { margin-bottom: 14px; flex: 1; padding-right: 10px; }
+  #caption { max-width: none; font-size: 14.5px; padding: 10px 12px; }
+  .ex-bottom { left: auto; right: 14px; transform: none; }
+  body[data-mode=explore] #mute, body[data-mode=story] #mute, body[data-mode=card] #mute { bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 100px); }
+  body[data-mode=story] #mute { top: calc(max(14px, env(safe-area-inset-top)) + 52px); }
+  body[data-mode=explore] #touch { bottom: 230px; }
+  #info { top: 100px; bottom: auto; max-height: 38vh; }
   .target { top: auto; bottom: 120px; right: auto; left: 14px; width: 112px; }
   .target canvas { width: 96px; height: 96px; }
   .meter { width: calc(100vw - 130px); left: 14px; transform: none; }
