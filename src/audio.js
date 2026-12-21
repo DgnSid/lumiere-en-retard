@@ -74,6 +74,17 @@ export class Sound {
       o.connect(g); g.connect(this.master); g.connect(this.rev); o.start(t); o.stop(t + 2.4);
     });
   }
+  babble(n = 5) { // petite voix de robot (bips)
+    if (!this.ctx) return;
+    const ctx = this.ctx, t0 = ctx.currentTime + 0.02;
+    for (let i = 0; i < n; i++) {
+      const f = 380 + Math.random() * 380, t = t0 + i * 0.09;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (0.8 + Math.random() * 0.5), t + 0.07);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.03, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+      o.connect(g); g.connect(this.master); o.start(t); o.stop(t + 0.1);
+    }
+  }
   swell() {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;

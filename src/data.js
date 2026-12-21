@@ -16,6 +16,7 @@ export async function loadStars(onProgress) {
   }));
   const text = parts.join('');
   const raw = JSON.parse(text);
+  addExtras(raw);
   const n = raw.M.length;
   const D = {
     n,
@@ -33,6 +34,22 @@ export async function loadStars(onProgress) {
     D.cons[ab] = { ab, segs, stars: [...new Set(segs)] };
   }
   return D;
+}
+
+// Étoiles absentes du catalogue (trop faibles à l'œil nu) mais célèbres pour leurs planètes
+function addExtras(raw) {
+  const extra = [
+    // TRAPPIST-1 : AD 346,62°, Déc −5,04°, 12,47 pc, magnitude V ≈ 18,8
+    { name: 'TRAPPIST-1', ra: 346.622, dec: -5.0414, pc: 12.47, absmag: 18.3, ci: 2.0, con: 'Aqr' },
+  ];
+  for (const s of extra) {
+    const a = s.ra * Math.PI / 180, d = s.dec * Math.PI / 180, r = s.pc * LY_PER_PC;
+    const x = r * Math.cos(d) * Math.cos(a), y = r * Math.cos(d) * Math.sin(a), z = r * Math.sin(d);
+    const i = raw.M.length;
+    raw.P.push(+x.toFixed(2), +z.toFixed(2), +(-y).toFixed(2));
+    raw.M.push(s.absmag); raw.C.push(s.ci); raw.K.push(raw.CL.indexOf(s.con)); raw.H.push(0);
+    raw.N[i] = [s.name, ''];
+  }
 }
 
 export function starPos(D, i, v) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { apparentMag, starName, CON_FR, fmt, NOW_YEAR } from './data.js';
+import { FAMOUS, yearSpoken } from './stories.js';
 
 // Étoile visible à l'œil nu dont la distance (en années-lumière) colle le mieux à l'âge
 export function findBirthStar(D, ageYears) {
@@ -22,37 +23,46 @@ export async function birthSequence(e, sound, ui, i, birth) {
   const p = new THREE.Vector3(D.P[i * 3], D.P[i * 3 + 1], D.P[i * 3 + 2]);
   const dist = p.length();
   const { name } = starName(D, i);
+  const raw = D.N[i]?.[0];
+  const fam = FAMOUS[raw];
+  const spoken = fam?.name || name;
   const con = CON_FR[D.CL[D.K[i]]] || '';
   const age = (Date.now() - birth.getTime()) / (365.25 * 864e5);
-  const exact = Math.abs(dist - age) < 1.2;
-  const info = { i, name, con, dist, age, year: Math.round(NOW_YEAR - dist), birthYear: birth.getFullYear(), exact };
+  const year = Math.round(NOW_YEAR - dist);
+  const exact = Math.abs(year - birth.getFullYear()) <= 1;
+  const info = { i, name, con, dist, age, year, birthYear: birth.getFullYear(), exact };
 
   e.cancelAnims();
   e.controls = false;
   e.setFocus(null);
   e.allLines.visible = false;
   e.camera.position.set(0, 0, 0);
-  ui.birthTarget(i);
 
-  ui.story(`Tu as ${fmt(age, 1)} ans. Cherchons l’étoile dont la lumière a voyagé aussi longtemps que toi.`);
-  if (!await e.wait(2.6)) return;
+  let ok = await ui.say(`Tu as ${Math.floor(age)} ans ? Alors cherchons l’étoile dont la lumière a voyagé aussi longtemps que toi.`);
+  if (!ok) return;
+  ui.birthTarget(i);
+  const said = ui.say([
+    `La voilà : ${spoken}${con ? `, dans la constellation ${con}` : ''}.`,
+    `La lumière qui touche tes yeux ce soir est partie de là-bas ${exact ? 'l’année de ta naissance' : `vers ${yearSpoken(info.year)}`}. Elle a traversé ${fmt(dist)} années-lumière pour arriver jusqu’à toi.`,
+  ]);
   if (!await e.turnTo(p, 3)) return;
-  ui.story(`<b>${name}</b>${con ? `, dans ${con}` : ''}. Sa lumière qui touche tes yeux ce soir est partie ${exact ? 'l’année de ta naissance' : `vers ${info.year}`}, à ${fmt(dist)} années-lumière d’ici.`);
-  if (!await e.wait(4.5)) return;
-  ui.story('Allons-y.');
+  if (!await said) return;
+  const go = ui.say('Accroche-toi, on y va !');
   sound.swell();
   const stop = p.clone().multiplyScalar(1 - Math.max(0.006, 0.04 / dist));
   if (!await e.flyTo(stop, 7, p)) return;
-  ui.story(`Te voilà près de ${name}.`);
-  // photo pour la carte
+  await go;
   ui.grabShot();
-  if (!await e.wait(2.2)) return;
+  ok = await ui.say(fam ? [`Te voilà près de ${spoken}.`, fam.lines[0]] : `Te voilà près de ${spoken}.`);
+  if (!ok) return;
   ui.birthTarget(-1);
+  const back = ui.say([
+    'Retourne-toi. Ce petit point, là-bas, c’est le Soleil.',
+    'Si quelqu’un vivait ici et regardait la Terre ce soir, il la verrait telle qu’elle était le jour de ta naissance.',
+  ]);
   if (!await e.turnTo(new THREE.Vector3(0, 0, 0), 3)) return;
-  ui.story(`Ce petit point, c’est le Soleil. Si quelqu’un vivait ici et regardait la Terre ce soir, il la verrait telle qu’elle était le jour de ta naissance.`);
   sound.chime([0, 7, 12, 19], 261.6, 0.35);
-  if (!await e.wait(6)) return;
-  ui.story('');
+  if (!await back) return;
   ui.showCard(info);
 }
 
