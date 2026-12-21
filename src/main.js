@@ -109,6 +109,7 @@ $('birthForm').addEventListener('submit', ev => {
 $('birth').addEventListener('input', () => $('birth').setCustomValidity(''));
 $('goPlay').onclick = goLevels;
 $('goExplore').onclick = goExplore;
+$('goLumi').onclick = () => { location.href = '/lumi/index.html'; };
 document.querySelectorAll('[data-go=home]').forEach(b => b.onclick = goHome);
 
 // ---------- étoile de naissance ----------
