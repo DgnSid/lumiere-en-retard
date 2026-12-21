@@ -12,7 +12,7 @@ Positions réelles de 17 700 étoiles (catalogue [HYG v4.1](https://github.com/a
 
 ## Lumi, le narrateur
 
-Lumi apparaît dans un coin de l'écran pendant l'exploration et le voyage vers l'étoile de naissance. Il parle avec la synthèse vocale du navigateur (Web Speech API), avec une voix plus aiguë pour sonner « petit robot ». Les sous-titres sont toujours affichés. Si l'appareil n'a pas de voix française, Lumi babille en bips et les sous-titres restent. Le bouton **Voix** coupe la parole, **Passer** saute la réplique en cours.
+Lumi apparaît dans un coin de l'écran pendant l'exploration et le voyage vers l'étoile de naissance. Il raconte en sous-titres, avec un petit babillage de robot (des bips générés en Web Audio), et s'anime quand il parle. Le bouton **Passer** saute la réplique en cours.
 
 Les histoires sont dans `src/stories.js` : une trentaine d'étoiles célèbres ont un texte écrit à la main, les autres ont une histoire générée à partir de leurs données (couleur, distance, constellation, époque de départ de la lumière).
 
@@ -62,7 +62,7 @@ En local, ouvre `localhost:5173/lumi/index.html` (le serveur de dev renvoie `/lu
 - `src/birth.js` : étoile de naissance et carte à partager
 - `src/audio.js` : son génératif en Web Audio (aucun fichier audio)
 - `src/companion.js` : Lumi en petit, dans son propre rendu 3D, qui flotte et anime sa parole
-- `src/narrator.js` : la voix de Lumi (synthèse vocale + sous-titres + babillage de secours)
+- `src/narrator.js` : la « voix » de Lumi (sous-titres + babillage)
 - `src/stories.js` : les histoires des étoiles et la visite guidée
 - `public/lumi/index.html` : Lumi, page autonome (Three.js chargé depuis jsDelivr), rig articulé et animations procédurales
 - `public/stars/` : catalogue d’étoiles préparé, découpé en morceaux recollés au chargement

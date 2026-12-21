@@ -42,8 +42,6 @@ function boot() {
   companion = new Companion($('lumiCv'));
   e.onFrame.push(dt => companion.update(dt));
   narrator = new Narrator(sound, companion, $('caption'));
-  $('gVoice').classList.toggle('off', !narrator.voiceOn);
-  $('gVoice').onclick = () => { narrator.setVoice(!narrator.voiceOn); $('gVoice').classList.toggle('off', !narrator.voiceOn); };
   $('gSkip').onclick = () => narrator.skip();
   $('lumiCv').onclick = () => {
     sound.start(); companion.poke();

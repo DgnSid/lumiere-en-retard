@@ -141,7 +141,6 @@ input[type=date] { font: inherit; font-size: 16px; color: var(--ink); background
 #caption.on { opacity: 1; transform: none; }
 .g-btns { display: flex; gap: 6px; pointer-events: auto; }
 .g-btns button { min-height: 34px; padding: 5px 12px; font-size: 13px; }
-#gVoice.off { color: var(--dim); text-decoration: line-through; }
 body[data-mode=story] #storyText { display: none; }
 body[data-mode=explore] #mute, body[data-mode=story] #mute, body[data-mode=card] #mute { left: auto; right: 14px; }
 
