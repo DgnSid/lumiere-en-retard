@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover" />
+  <title>Lumière en retard</title>
+  <meta name="description" content="Trouve l’étoile dont la lumière est partie l’année de ta naissance, puis reforme les constellations en volant à travers les vraies étoiles." />
+  <meta property="og:title" content="Lumière en retard" />
+  <meta property="og:description" content="Quelle étoile t’envoie la lumière de ta naissance ? Vole jusqu’à elle, puis reforme les constellations en 3D." />
+  <meta name="theme-color" content="#04050b" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='5' fill='%23ffc766'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23ffc766' stroke-opacity='.35'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+    <div id="labels"></div>
+    <div id="vignette"></div>
+
+    <div id="loading" class="screen on">
+      <div class="pulse"></div>
+      <p>Chargement de 17 700 étoiles… <span id="loadPct"></span></p>
+    </div>
+
+    <!-- Accueil -->
+    <section id="home" class="screen">
+      <div class="home-in">
+        <h1>Lumière<br />en retard</h1>
+        <p class="lede">Chaque étoile que tu vois est une photo du passé. L’une d’elles t’envoie la lumière de ta naissance.</p>
+        <form id="birthForm" autocomplete="off">
+          <label for="birth">Ta date de naissance</label>
+          <div class="row">
+            <input type="date" id="birth" required />
+            <button type="submit" class="primary">Trouver mon étoile</button>
+          </div>
+        </form>
+        <div class="alt">
+          <button id="goPlay" class="ghost"><b>Jouer</b> Reforme les constellations</button>
+          <button id="goExplore" class="ghost"><b>Explorer</b> Vol libre entre les étoiles</button>
+        </div>
+      </div>
+      <p class="credit">Positions réelles de 17 700 étoiles · catalogue HYG (Hipparcos, Yale, Gliese)</p>
+    </section>
+
+    <!-- Récit (étoile de naissance) -->
+    <section id="story" class="screen">
+      <p id="storyText"></p>
+      <button id="skip" class="ghost small">Passer</button>
+    </section>
+
+    <!-- Carte -->
+    <section id="card" class="screen">
+      <div class="card-in">
+        <img id="cardImg" alt="Carte de ton étoile de naissance" />
+        <div class="card-side">
+          <h2 id="cardTitle"></h2>
+          <p id="cardSub"></p>
+          <div class="btns">
+            <button id="share" class="primary">Partager</button>
+            <button id="download" class="ghost">Télécharger l’image</button>
+            <button id="copyLink" class="ghost">Copier le lien du site</button>
+          </div>
+          <div class="btns">
+            <button id="cardPlay" class="ghost">Jouer aux constellations</button>
+            <button id="cardHome" class="ghost">Accueil</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Choix du niveau -->
+    <section id="levels" class="screen">
+      <div class="levels-in">
+        <button class="back ghost small" data-go="home">← Accueil</button>
+        <h2>Reforme la constellation</h2>
+        <p class="lede">Tu es lâché quelque part dans l’espace. Les étoiles d’une constellation sont là, mais vues de travers. Vole jusqu’au <b>seul point de vue</b> où elles reprennent leur forme.</p>
+        <div id="levelGrid"></div>
+        <p class="keys">Glisser : regarder · ZQSD / WASD ou flèches : voler · Maj : plus vite · E / C : monter / descendre · molette : avancer</p>
+      </div>
+    </section>
+
+    <!-- HUD du jeu -->
+    <section id="hud" class="screen">
+      <div class="hud-top">
+        <button id="quitGame" class="ghost small">← Niveaux</button>
+        <div class="hud-title"><span id="lvTitle"></span><span id="timer" class="mono">0:00</span></div>
+        <button id="hintBtn" class="ghost small">Indice (+20 s)</button>
+      </div>
+      <div class="target"><canvas id="targetCv"></canvas><span>Forme à retrouver</span></div>
+      <div class="meter"><div class="meter-l"><span>Alignement</span><b id="pctTxt" class="mono">0 %</b></div><div class="bar"><i id="pctBar"></i></div><p id="faceTxt"></p></div>
+      <div id="hintMark"><i></i></div>
+    </section>
+
+    <!-- Victoire -->
+    <section id="win" class="screen">
+      <div class="win-in">
+        <div id="winStars"></div>
+        <h2 id="winTitle"></h2>
+        <p id="winMsg"></p>
+        <p id="winTime" class="mono"></p>
+        <div class="btns">
+          <button id="nextLv" class="primary">Niveau suivant</button>
+          <button id="retryLv" class="ghost">Rejouer</button>
+          <button id="winLevels" class="ghost">Tous les niveaux</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Exploration -->
+    <section id="explore" class="screen">
+      <div class="hud-top">
+        <button class="ghost small" data-go="home">← Accueil</button>
+        <div class="hud-title"><span id="exDist" class="mono"></span></div>
+        <button id="exLines" class="ghost small on">Constellations</button>
+      </div>
+      <p id="exSub" class="ex-sub"></p>
+      <div id="info">
+        <button id="infoX" class="x" aria-label="Fermer">×</button>
+        <h3 id="inName"></h3>
+        <p id="inCon" class="dim"></p>
+        <p class="dim small-t">Sa lumière qui arrive sur Terre aujourd’hui est partie en</p>
+        <p id="inYear" class="year mono"></p>
+        <p id="inEv"></p>
+        <p id="inDist" class="dim small-t"></p>
+        <div class="btns"><button id="inGo" class="primary small">Y aller</button></div>
+      </div>
+      <div class="ex-bottom"><button id="exHome" class="ghost small">Retour au Soleil</button></div>
+    </section>
+
+    <!-- Commandes tactiles -->
+    <div id="touch">
+      <button id="tBoost" class="tb">×5</button>
+      <button id="tBack" class="tb">▼</button>
+      <button id="tFwd" class="tb big">▲</button>
+    </div>
+
+    <button id="mute" class="ghost small" aria-label="Couper le son">Son</button>
+  </div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
